@@ -1,0 +1,1423 @@
+<!doctype html>
+<html lang="id">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="initial-scale=1,width=device-width">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <link rel="stylesheet" href="css/leaflet.css">
+        <link rel="stylesheet" href="css/L.Control.Layers.Tree.css">
+        <link rel="stylesheet" href="css/qgis2web.css">
+        <link rel="stylesheet" href="css/fontawesome-all.min.css">
+        <link rel="stylesheet" href="css/leaflet.photon.css">
+        <link rel="stylesheet" href="css/leaflet-measure.css">
+        <style>
+        html, body {
+            width: 100%;
+            height: 100%;
+            padding: 0;
+            margin: 0;
+        }
+
+        header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 45px;
+            background-color: #3182bd;
+            padding: 0;
+            text-align: center;
+            font-size: 16px;
+            color: white;
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-sizing: border-box;
+        }
+
+        header h1 {
+            margin: 0;
+            padding: 0 10px;
+            font-size: 16px;
+            font-weight: bold;
+            line-height: 1.2;
+        }
+
+        #map {
+            position: absolute;
+            top: 45px;
+            left: 0;
+            right: 0;
+            bottom: 0;
+        }
+        /* =============================
+           TAMBAHAN TAMPILAN CONTROL
+           ============================= */
+        .search-control {
+            background: white;
+            padding: 6px;
+            border-radius: 4px;
+            box-shadow: 0 1px 5px rgba(0,0,0,0.35);
+            display: flex;
+            gap: 4px;
+            align-items: center;
+        }
+
+        .search-control input {
+            width: 190px;
+            height: 30px;
+            box-sizing: border-box;
+            border: 1px solid #bbb;
+            border-radius: 3px;
+            padding: 5px 8px;
+            font-size: 13px;
+            outline: none;
+        }
+
+        .search-control input:focus {
+            border-color: #3182bd;
+        }
+
+        .search-control button {
+            width: 32px;
+            height: 30px;
+            border: none;
+            border-radius: 3px;
+            background: #3182bd;
+            color: white;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        .search-control button:hover {
+            background: #25699b;
+        }
+
+        .home-control a {
+            display: block;
+            width: 30px;
+            height: 30px;
+            line-height: 30px;
+            text-align: center;
+            text-decoration: none;
+            color: #333;
+            background: white;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .coordinate-control {
+            background: rgba(255,255,255,0.95);
+            padding: 5px 8px;
+            border-radius: 3px;
+            box-shadow: 0 1px 5px rgba(0,0,0,0.3);
+            font-size: 12px;
+        }
+
+        .leaflet-control-layers {
+            border-radius: 4px;
+            box-shadow: 0 1px 5px rgba(0,0,0,0.35);
+        }
+
+        .leaflet-control-layers-toggle {
+            width: 36px;
+            height: 36px;
+        }
+
+        /* =============================
+           WIDGET TAMBAHAN: LOCATE ME, FULLSCREEN, MINI MAP
+           ============================= */
+        .extra-map-control {
+            background: #fff;
+            border: 2px solid rgba(0,0,0,0.2);
+            border-radius: 4px;
+            box-shadow: 0 1px 5px rgba(0,0,0,0.35);
+        }
+
+        .extra-map-control button {
+            display: block;
+            width: 34px;
+            height: 34px;
+            padding: 0;
+            border: 0;
+            background: #fff;
+            color: #263746;
+            cursor: pointer;
+            font-size: 17px;
+            line-height: 34px;
+            text-align: center;
+        }
+
+        .extra-map-control button:hover {
+            background: #f0f5f8;
+            color: #176b9a;
+        }
+
+        .locate-control button,
+        .fullscreen-control button {
+            border-radius: 2px;
+        }
+
+        .mini-map-control {
+            width: 190px;
+            padding: 4px;
+            background: rgba(255,255,255,0.96);
+            border: 2px solid rgba(0,0,0,0.2);
+            border-radius: 4px;
+            box-shadow: 0 1px 5px rgba(0,0,0,0.35);
+        }
+
+        .mini-map-title {
+            margin: 0 0 4px 0;
+            color: #263746;
+            font-size: 11px;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        #miniMapCanvas {
+            width: 182px;
+            height: 125px;
+            background: #e8eef2;
+            cursor: crosshair;
+        }
+
+        .mini-map-hint {
+            margin-top: 3px;
+            color: #555;
+            font-size: 9px;
+            text-align: center;
+        }
+
+        @media (max-width: 650px) {
+            .search-control input { width: 140px; }
+            .mini-map-control { width: 145px; }
+            #miniMapCanvas { width: 137px; height: 95px; }
+        }
+        </style>
+        <link rel="stylesheet" href="css/uas.css">
+        <meta name="description" content="Eksplorasi aksesibilitas spasial perpustakaan, jaringan TransJakarta, dan kerawanan banjir di DKI Jakarta.">
+        <title>Analisis Aksesibilitas Perpustakaan terhadap Jaringan TransJakarta dan Kerawanan Banjir di DKI Jakarta</title>
+    </head>
+    <body class="legend-hidden">
+<header>
+  <div class="brand"><div class="brand-icon"><i class="fas fa-book-open"></i></div><div><h1>Analisis Aksesibilitas Perpustakaan terhadap Jaringan TransJakarta dan Kerawanan Banjir di DKI Jakarta</h1><p>WebGIS Interaktif untuk Eksplorasi dan Analisis Spasial</p></div></div>
+  <div class="head-actions"><button id="panelToggle" aria-expanded="true" title="Tampilkan atau sembunyikan panel"><i class="fas fa-chart-bar"></i> <span>Analisis</span></button><button id="legendToggle" title="Tampilkan legenda dan daftar layer" aria-label="Legenda dan daftar layer" aria-expanded="false"><i class="fas fa-layer-group"></i> <span id="legendToggleLabel">Legenda</span></button><button id="aboutOpen" title="Informasi, metode dan sumber data"><i class="fas fa-info-circle"></i> <span>Tentang peta</span></button></div>
+</header>
+<aside id="analysisPanel" aria-label="Panel analisis spasial">
+  <div class="eyebrow">Jelajahi Jakarta</div><h2>Ayo, Temukan Perpustakaan Pilihanmu!</h2>
+  <p>Cari perpustakaan yang ingin kamu kunjungi, kenali jalur TransJakarta terdekat, dan cek tingkat kerawanan banjir di lokasi tersebut.</p>
+  <div class="stats"><div class="stat"><b id="countLib">–</b><span>Lokasi perpustakaan</span></div><div class="stat"><b id="countRoute">–</b><span>Koridor TransJakarta</span></div></div>
+  <section class="section"><h3>Analisis Lokasi dan Buffer</h3>
+    <label class="field" for="librarySelect">Perpustakaan</label><select id="librarySelect"><option value="">Pilih perpustakaan</option></select>
+    <label class="field" for="radiusRange">Radius Buffer <span id="radiusValue" class="range-value">500 m</span></label><input id="radiusRange" type="range" min="100" max="2000" step="100" value="500"><div class="range-values"><span>100 m</span><span>2 km</span></div>
+    <label class="checkrow"><input type="checkbox" id="showBuffer" checked> Tampilkan buffer</label><label class="checkrow"><input type="checkbox" id="showNearest" checked> Tampilkan Jarak ke Jalur Terdekat</label>
+    <div class="btnrow"><button class="btn primary" id="zoomSelection"><i class="fas fa-crosshairs"></i> Zoom ke Lokasi</button><button class="btn" id="resetAnalysis">Reset Analisis</button></div>
+    <div id="selectedResult" class="result" aria-live="polite">Pilih lokasi dari daftar atau klik marker di peta.</div>
+  </section>
+  <section class="section"><h3>Filter Perpustakaan</h3><label class="field" for="riskFilter">Kelas kerawanan banjir</label><select id="riskFilter"><option value="all">Semua kelas</option><option>SANGAT RENDAH</option><option>RENDAH</option><option>SEDANG</option><option>TINGGI</option><option value="unknown">Di luar cakupan / tidak diketahui</option></select>
+    <label class="checkrow"><input type="checkbox" id="distanceFilter"> Hanya lokasi dengan jarak ke jalur dalam radius buffer</label><label class="field" for="sortSelect">Urutkan hasil</label><select id="sortSelect"><option value="distance">Jarak terdekat</option><option value="risk">Kerawanan tertinggi</option><option value="name">Nama perpustakaan</option></select>
+    <p id="resultsCount" aria-live="polite"></p><div id="listResults"></div><div class="btnrow"><button class="btn" id="exportCsv"><i class="fas fa-download"></i> Ekspor Hasil Analisis (CSV)</button></div>
+  </section>
+  <section class="section"><h3>Distribusi Kerawanan Banjir pada Lokasi Perpustakaan</h3><div id="distribution"></div><p>Distribusi 6 lokasi pada data, bukan statistik seluruh perpustakaan DKI Jakarta.</p></section>
+  <section class="section"><h3>Keterangan Analisis</h3><p>Analisis kedekatan dilakukan berdasarkan jarak lurus antara lokasi perpustakaan dan segmen jalur TransJakarta terdekat. Buffer menunjukkan zona berdasarkan radius yang ditentukan pengguna, sedangkan overlay mengidentifikasi kelas kerawanan banjir pada titik perpustakaan. Hasil bukan jarak tempuh aktual maupun kondisi banjir secara real-time.</p><button class="btn" id="aboutOpen2">Metodologi dan Sumber Data <i class="fas fa-arrow-right"></i></button></section>
+</aside>
+<div id="map" aria-label="Peta interaktif DKI Jakarta"></div>
+<div id="aboutDialog" role="dialog" aria-modal="true" aria-labelledby="aboutTitle"><div class="dialog-content"><button class="btn" id="aboutClose">Tutup ×</button><h2 id="aboutTitle">Tentang WebGIS</h2><h3>Abstrak</h3><p>WebGIS ini menyajikan informasi persebaran perpustakaan, jaringan TransJakarta, dan tingkat kerawanan banjir di DKI Jakarta. Melalui fitur buffer, overlay, dan analisis jarak terdekat, pengguna dapat mengeksplorasi keterkaitan spasial antara lokasi perpustakaan, jaringan transportasi umum, dan kondisi kerawanan banjir pada lokasi perpustakaan.</p>
+<h3>Metodologi Analisis</h3><ul><li><b>Overlay titik dan poligon:</b> mencocokkan titik perpustakaan dengan poligon kerawanan banjir menggunakan atribut KELAS_FIX, termasuk lubang poligon. Jika beberapa kelas bertumpang tindih, kelas tertinggi digunakan sebagai indikasi konservatif.</li><li><b>Analisis jarak terdekat:</b> menggunakan pendekatan metrik lokal di sekitar titik untuk menghitung jarak lurus minimum terhadap segmen jaringan TransJakarta, bukan jarak tempuh ke halte.</li><li><b>Buffer:</b> menampilkan zona lingkaran dengan radius dalam meter. Radius juga digunakan sebagai batas jarak pada filter kedekatan jalur, bukan sebagai area layanan aktual.</li></ul>
+<h3>Sumber Data</h3><p><b>Jakarta Satu – Pemerintah Provinsi DKI Jakarta.</b> Data spasial diolah menggunakan QGIS sebagai dasar pengembangan proyek WebGIS interaktif untuk menganalisis aksesibilitas perpustakaan, jaringan TransJakarta, dan kerawanan banjir di DKI Jakarta.</p><ul><li>Persebaran perpustakaan (titik).</li><li>Rute TransJakarta (garis).</li><li>Tingkat kerawanan banjir (poligon).</li><li>Batas administrasi DKI Jakarta (garis).</li></ul><p>Peta dasar: Google Road. Tahun masing-masing dataset tidak tercantum dalam dokumentasi proyek.</p>
+<h3>Pengembang</h3><p><b>Muhammad Rizki Gibran Cahyadi</b><br>NPM: 2406348231<br>Kartografi Interaktif dan Visualisasi Digital (KIVD B)<br>Departemen Geografi, FMIPA, Universitas Indonesia<br>2026</p>
+<h3>Teknologi</h3><p>QGIS, qgis2web, Leaflet.js, HTML, CSS, dan JavaScript. Platform publikasi: GitHub Pages.</p></div></div>
+        <script src="js/qgis2web_expressions.js"></script>
+        <script src="js/leaflet.js"></script>
+        <script src="js/L.Control.Layers.Tree.min.js"></script>
+        <script src="js/multi-style-layer.js"></script>
+        <script src="js/leaflet.rotatedMarker.js"></script>
+        <script src="js/leaflet.pattern.js"></script>
+        <script src="js/leaflet-hash.js"></script>
+        <script src="js/Autolinker.min.js"></script>
+        <script src="js/rbush.min.js"></script>
+        <script src="js/labelgun.min.js"></script>
+        <script src="js/labels.js"></script>
+        <script src="js/leaflet.photon.js"></script>
+        <script src="js/leaflet-measure.js"></script>
+        <script src="data/PetaRawanBanjir_1.js"></script>
+        <script src="data/SDEJALUR_TRANSJAKARTA_2.js"></script>
+        <script src="data/JakartaLN_3.js"></script>
+        <script src="data/PetaSebaranLokasiPerpustakaanDKIJakarta_4.js"></script>
+        <script>
+        var highlightLayer;
+        function highlightFeature(e) {
+            highlightLayer = e.target;
+
+            if (e.target.feature.geometry.type === 'LineString' || e.target.feature.geometry.type === 'MultiLineString') {
+              highlightLayer.setStyle({
+                color: 'rgba(255, 255, 0, 1.00)',
+              });
+            } else {
+              highlightLayer.setStyle({
+                fillColor: 'rgba(255, 255, 0, 1.00)',
+                fillOpacity: 1
+              });
+            }
+        }
+        var map = L.map('map', {
+            zoomControl:false, maxZoom:28, minZoom:1
+        }).fitBounds([[-6.424962790631429,106.58874030387749],[-5.999952477472596,107.1487750710675]]);
+        var hash = new L.Hash(map);
+        map.attributionControl.setPrefix('<a href="https://github.com/qgis2web/qgis2web" target="_blank">qgis2web</a> &middot; <a href="https://leafletjs.com" title="A JS library for interactive maps">Leaflet</a> &middot; <a href="https://qgis.org">QGIS</a>');
+        var autolinker = new Autolinker({truncate: {length: 30, location: 'smart'}});
+        // remove popup's row if "visible-with-data"
+        function removeEmptyRowsFromPopupContent(content, feature) {
+         var tempDiv = document.createElement('div');
+         tempDiv.innerHTML = content;
+         var rows = tempDiv.querySelectorAll('tr');
+         for (var i = 0; i < rows.length; i++) {
+             var td = rows[i].querySelector('td.visible-with-data');
+             var key = td ? td.id : '';
+             if (td && td.classList.contains('visible-with-data') && feature.properties[key] == null) {
+                 rows[i].parentNode.removeChild(rows[i]);
+             }
+         }
+         return tempDiv.innerHTML;
+        }
+        // modify popup if contains media
+        function addClassToPopupIfMedia(content, popup) {
+            var tempDiv = document.createElement('div');
+            tempDiv.innerHTML = content;
+            var imgTd = tempDiv.querySelector('td img');
+            if (imgTd) {
+                var src = imgTd.getAttribute('src');
+                if (/\.(jpg|jpeg|png|gif|bmp|webp|avif)$/i.test(src)) {
+                    popup._contentNode.classList.add('media');
+                    var img = popup._contentNode.querySelector('td img');
+                    if (img) {
+                        // If already loaded (cache), update immediately
+                        if (img.complete && img.naturalHeight > 0) {
+                            popup.update();
+                        } else {
+                            img.addEventListener('load', function() {
+                                popup.update();
+                            });
+                            img.addEventListener('error', function() {
+                                popup.update();
+                            });
+                        }
+                    }
+                } else if (/\.(mp3|wav|ogg|aac)$/i.test(src)) {
+                    var audio = document.createElement('audio');
+                    audio.controls = true;
+                    audio.src = src;
+                    imgTd.parentNode.replaceChild(audio, imgTd);
+                    popup._contentNode.classList.add('media');
+                    setTimeout(function() {
+                        popup.setContent(tempDiv.innerHTML);
+                        popup.update();
+                    }, 10);
+                } else if (/\.(mp4|webm|ogg|mov)$/i.test(src)) {
+                    var video = document.createElement('video');
+                    video.controls = true;
+                    video.src = src;
+                    video.style.width = "400px";
+                    video.style.height = "300px";
+                    video.style.maxHeight = "60vh";
+                    video.style.maxWidth = "60vw";
+                    imgTd.parentNode.replaceChild(video, imgTd);
+                    popup._contentNode.classList.add('media');
+                    // Aggiorna il popup quando il video carica i metadati
+                    video.addEventListener('loadedmetadata', function() {
+                        popup.update();
+                    });
+                    setTimeout(function() {
+                        popup.setContent(tempDiv.innerHTML);
+                        popup.update();
+                    }, 10);
+                } else {
+                    popup._contentNode.classList.remove('media');
+                }
+            } else {
+                popup._contentNode.classList.remove('media');
+            }
+        }
+        var zoomControl = L.control.zoom({
+            position: 'topleft'
+        }).addTo(map);
+
+        /* =============================
+           TOMBOL HOME / RESET VIEW
+           ============================= */
+        var initialBounds = [
+            [-6.424962790631429,106.58874030387749],
+            [-5.999952477472596,107.1487750710675]
+        ];
+
+        var homeControl = L.Control.extend({
+            options: {
+                position: 'topleft'
+            },
+            onAdd: function(map) {
+                var container = L.DomUtil.create('div', 'leaflet-bar home-control');
+                var button = L.DomUtil.create('a', '', container);
+
+                button.innerHTML = '⌂';
+                button.href = '#';
+                button.title = 'Kembali ke tampilan awal';
+
+                L.DomEvent.on(button, 'click', function(e) {
+                    L.DomEvent.stopPropagation(e);
+                    L.DomEvent.preventDefault(e);
+                    map.fitBounds(initialBounds);
+                });
+
+                return container;
+            }
+        });
+        map.addControl(new homeControl());
+        var measureControl = new L.Control.Measure({
+            position: 'topleft',
+            primaryLengthUnit: 'meters',
+            secondaryLengthUnit: 'kilometers',
+            primaryAreaUnit: 'sqmeters',
+            secondaryAreaUnit: 'hectares'
+        });
+        measureControl.addTo(map);
+        document.getElementsByClassName('leaflet-control-measure-toggle')[0].innerHTML = '';
+        document.getElementsByClassName('leaflet-control-measure-toggle')[0].className += ' fas fa-ruler';
+        var bounds_group = new L.featureGroup([]);
+        function setBounds() {
+        }
+        map.createPane('pane_GoogleRoad_0');
+        map.getPane('pane_GoogleRoad_0').style.zIndex = 400;
+        var layer_GoogleRoad_0 = L.tileLayer('https://mt1.google.com/vt/lyrs=m&hl=id&x={x}&y={y}&z={z}', {
+            pane: 'pane_GoogleRoad_0',
+            opacity: 1.0,
+            attribution: '<a href="https://www.google.at/permissions/geoguidelines/attr-guide.html">Map data ©2015 Google</a>',
+            minZoom: 1,
+            maxZoom: 28,
+            minNativeZoom: 0,
+            maxNativeZoom: 20
+        });
+        layer_GoogleRoad_0;
+        map.addLayer(layer_GoogleRoad_0);
+        function pop_PetaRawanBanjir_1(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">Kota/Kabupaten</th>\
+                        <td>' + (feature.properties['KAB_NAME'] !== null ? autolinker.link(String(feature.properties['KAB_NAME']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Kecamatan</th>\
+                        <td>' + (feature.properties['KEC_NAME'] !== null ? autolinker.link(String(feature.properties['KEC_NAME']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Kelurahan</th>\
+                        <td>' + (feature.properties['KEL_NAME'] !== null ? autolinker.link(String(feature.properties['KEL_NAME']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Kelas kerawanan</th>\
+                        <td>' + (feature.properties['KELAS_FIX'] !== null ? autolinker.link(String(feature.properties['KELAS_FIX']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_PetaRawanBanjir_1_0(feature) {
+            switch(String(feature.properties['KELAS_FIX'])) {
+                case 'SANGAT RENDAH':
+                    return {
+                pane: 'pane_PetaRawanBanjir_1',
+                stroke: false, 
+                fill: true,
+                fillOpacity: 0.72,
+                fillColor: 'rgba(85,255,0,0.753)',
+                interactive: true,
+            }
+                    break;
+                case 'RENDAH':
+                    return {
+                pane: 'pane_PetaRawanBanjir_1',
+                stroke: false, 
+                fill: true,
+                fillOpacity: 0.72,
+                fillColor: 'rgba(226,255,0,0.753)',
+                interactive: true,
+            }
+                    break;
+                case 'SEDANG':
+                    return {
+                pane: 'pane_PetaRawanBanjir_1',
+                stroke: false, 
+                fill: true,
+                fillOpacity: 0.72,
+                fillColor: 'rgba(255,125,0,0.753)',
+                interactive: true,
+            }
+                    break;
+                case 'TINGGI':
+                    return {
+                pane: 'pane_PetaRawanBanjir_1',
+                stroke: false, 
+                fill: true,
+                fillOpacity: 0.72,
+                fillColor: 'rgba(255,0,0,0.753)',
+                interactive: true,
+            }
+                    break;
+            }
+        }
+        map.createPane('pane_PetaRawanBanjir_1');
+        map.getPane('pane_PetaRawanBanjir_1').style.zIndex = 401;
+        map.getPane('pane_PetaRawanBanjir_1').style['mix-blend-mode'] = 'normal';
+        var layer_PetaRawanBanjir_1 = new L.geoJson(json_PetaRawanBanjir_1, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_PetaRawanBanjir_1',
+            layerName: 'layer_PetaRawanBanjir_1',
+            pane: 'pane_PetaRawanBanjir_1',
+            onEachFeature: pop_PetaRawanBanjir_1,
+            style: style_PetaRawanBanjir_1_0,
+        });
+        bounds_group.addLayer(layer_PetaRawanBanjir_1);
+        map.addLayer(layer_PetaRawanBanjir_1);
+        function pop_SDEJALUR_TRANSJAKARTA_2(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">Koridor</th>\
+                        <td>' + (feature.properties['KORIDOR'] !== null ? autolinker.link(String(feature.properties['KORIDOR']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Jurusan</th>\
+                        <td>' + (feature.properties['JURUSAN'] !== null ? autolinker.link(String(feature.properties['JURUSAN']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_SDEJALUR_TRANSJAKARTA_2_0(feature) {
+            switch(String(feature.properties['KORIDOR'])) {
+                case '1':
+                    return {
+                pane: 'pane_SDEJALUR_TRANSJAKARTA_2',
+                opacity: 1,
+                color: 'rgba(111,204,211,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 1.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+                    break;
+                case '10':
+                    return {
+                pane: 'pane_SDEJALUR_TRANSJAKARTA_2',
+                opacity: 1,
+                color: 'rgba(203,170,60,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 1.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+                    break;
+                case '11':
+                    return {
+                pane: 'pane_SDEJALUR_TRANSJAKARTA_2',
+                opacity: 1,
+                color: 'rgba(106,201,120,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 1.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+                    break;
+                case '12':
+                    return {
+                pane: 'pane_SDEJALUR_TRANSJAKARTA_2',
+                opacity: 1,
+                color: 'rgba(255,255,255,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 1.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+                    break;
+                case '2':
+                    return {
+                pane: 'pane_SDEJALUR_TRANSJAKARTA_2',
+                opacity: 1,
+                color: 'rgba(101,202,163,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 1.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+                    break;
+                case '3':
+                    return {
+                pane: 'pane_SDEJALUR_TRANSJAKARTA_2',
+                opacity: 1,
+                color: 'rgba(123,123,232,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 1.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+                    break;
+                case '4':
+                    return {
+                pane: 'pane_SDEJALUR_TRANSJAKARTA_2',
+                opacity: 1,
+                color: 'rgba(200,55,77,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 1.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+                    break;
+                case '5':
+                    return {
+                pane: 'pane_SDEJALUR_TRANSJAKARTA_2',
+                opacity: 1,
+                color: 'rgba(224,84,173,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 1.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+                    break;
+                case '6':
+                    return {
+                pane: 'pane_SDEJALUR_TRANSJAKARTA_2',
+                opacity: 1,
+                color: 'rgba(103,150,204,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 1.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+                    break;
+                case '7':
+                    return {
+                pane: 'pane_SDEJALUR_TRANSJAKARTA_2',
+                opacity: 1,
+                color: 'rgba(133,76,201,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 1.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+                    break;
+                case '8':
+                    return {
+                pane: 'pane_SDEJALUR_TRANSJAKARTA_2',
+                opacity: 1,
+                color: 'rgba(210,103,54,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 1.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+                    break;
+                case '9':
+                    return {
+                pane: 'pane_SDEJALUR_TRANSJAKARTA_2',
+                opacity: 1,
+                color: 'rgba(189,214,106,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 1.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+                    break;
+            }
+        }
+        function style_SDEJALUR_TRANSJAKARTA_2_1(feature) {
+            switch(String(feature.properties['KORIDOR'])) {
+                case '1':
+                    return {
+                pane: 'pane_SDEJALUR_TRANSJAKARTA_2',
+                opacity: 1,
+                color: 'rgba(111,204,211,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 6.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+                    break;
+                case '10':
+                    return {
+                pane: 'pane_SDEJALUR_TRANSJAKARTA_2',
+                opacity: 1,
+                color: 'rgba(203,170,60,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 6.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+                    break;
+                case '11':
+                    return {
+                pane: 'pane_SDEJALUR_TRANSJAKARTA_2',
+                opacity: 1,
+                color: 'rgba(106,201,120,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 6.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+                    break;
+                case '12':
+                    return {
+                pane: 'pane_SDEJALUR_TRANSJAKARTA_2',
+                opacity: 1,
+                color: 'rgba(153,0,255,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 6.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+                    break;
+                case '2':
+                    return {
+                pane: 'pane_SDEJALUR_TRANSJAKARTA_2',
+                opacity: 1,
+                color: 'rgba(101,202,163,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 6.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+                    break;
+                case '3':
+                    return {
+                pane: 'pane_SDEJALUR_TRANSJAKARTA_2',
+                opacity: 1,
+                color: 'rgba(123,123,232,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 6.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+                    break;
+                case '4':
+                    return {
+                pane: 'pane_SDEJALUR_TRANSJAKARTA_2',
+                opacity: 1,
+                color: 'rgba(200,55,77,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 6.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+                    break;
+                case '5':
+                    return {
+                pane: 'pane_SDEJALUR_TRANSJAKARTA_2',
+                opacity: 1,
+                color: 'rgba(224,84,173,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 6.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+                    break;
+                case '6':
+                    return {
+                pane: 'pane_SDEJALUR_TRANSJAKARTA_2',
+                opacity: 1,
+                color: 'rgba(103,150,204,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 6.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+                    break;
+                case '7':
+                    return {
+                pane: 'pane_SDEJALUR_TRANSJAKARTA_2',
+                opacity: 1,
+                color: 'rgba(133,76,201,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 6.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+                    break;
+                case '8':
+                    return {
+                pane: 'pane_SDEJALUR_TRANSJAKARTA_2',
+                opacity: 1,
+                color: 'rgba(210,103,54,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 6.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+                    break;
+                case '9':
+                    return {
+                pane: 'pane_SDEJALUR_TRANSJAKARTA_2',
+                opacity: 1,
+                color: 'rgba(189,214,106,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 6.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+                    break;
+            }
+        }
+        function style_SDEJALUR_TRANSJAKARTA_2_2(feature) {
+            switch(String(feature.properties['KORIDOR'])) {
+                case '1':
+                    return {
+                pane: 'pane_SDEJALUR_TRANSJAKARTA_2',
+                opacity: 1,
+                color: 'rgba(255,255,255,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 2.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+                    break;
+                case '10':
+                    return {
+                pane: 'pane_SDEJALUR_TRANSJAKARTA_2',
+                opacity: 1,
+                color: 'rgba(255,255,255,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 1.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+                    break;
+                case '11':
+                    return {
+                pane: 'pane_SDEJALUR_TRANSJAKARTA_2',
+                opacity: 1,
+                color: 'rgba(255,255,255,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 1.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+                    break;
+                case '12':
+                    return {
+                pane: 'pane_SDEJALUR_TRANSJAKARTA_2',
+                opacity: 1,
+                color: 'rgba(255,255,255,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 1.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+                    break;
+                case '2':
+                    return {
+                pane: 'pane_SDEJALUR_TRANSJAKARTA_2',
+                opacity: 1,
+                color: 'rgba(255,255,255,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 1.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+                    break;
+                case '3':
+                    return {
+                pane: 'pane_SDEJALUR_TRANSJAKARTA_2',
+                opacity: 1,
+                color: 'rgba(255,255,255,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 1.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+                    break;
+                case '4':
+                    return {
+                pane: 'pane_SDEJALUR_TRANSJAKARTA_2',
+                opacity: 1,
+                color: 'rgba(255,255,255,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 1.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+                    break;
+                case '5':
+                    return {
+                pane: 'pane_SDEJALUR_TRANSJAKARTA_2',
+                opacity: 1,
+                color: 'rgba(255,255,255,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 1.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+                    break;
+                case '6':
+                    return {
+                pane: 'pane_SDEJALUR_TRANSJAKARTA_2',
+                opacity: 1,
+                color: 'rgba(255,255,255,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 1.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+                    break;
+                case '7':
+                    return {
+                pane: 'pane_SDEJALUR_TRANSJAKARTA_2',
+                opacity: 1,
+                color: 'rgba(255,255,255,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 1.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+                    break;
+                case '8':
+                    return {
+                pane: 'pane_SDEJALUR_TRANSJAKARTA_2',
+                opacity: 1,
+                color: 'rgba(255,255,255,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 1.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+                    break;
+                case '9':
+                    return {
+                pane: 'pane_SDEJALUR_TRANSJAKARTA_2',
+                opacity: 1,
+                color: 'rgba(255,255,255,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 1.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+                    break;
+            }
+        }
+        map.createPane('pane_SDEJALUR_TRANSJAKARTA_2');
+        map.getPane('pane_SDEJALUR_TRANSJAKARTA_2').style.zIndex = 402;
+        map.getPane('pane_SDEJALUR_TRANSJAKARTA_2').style['mix-blend-mode'] = 'normal';
+        var layer_SDEJALUR_TRANSJAKARTA_2 = new L.geoJson.multiStyle(json_SDEJALUR_TRANSJAKARTA_2, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_SDEJALUR_TRANSJAKARTA_2',
+            layerName: 'layer_SDEJALUR_TRANSJAKARTA_2',
+            pane: 'pane_SDEJALUR_TRANSJAKARTA_2',
+            onEachFeature: pop_SDEJALUR_TRANSJAKARTA_2,
+            styles: [style_SDEJALUR_TRANSJAKARTA_2_0,style_SDEJALUR_TRANSJAKARTA_2_1,style_SDEJALUR_TRANSJAKARTA_2_2,]
+        });
+        bounds_group.addLayer(layer_SDEJALUR_TRANSJAKARTA_2);
+        map.addLayer(layer_SDEJALUR_TRANSJAKARTA_2);
+        function pop_JakartaLN_3(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">Provinsi</th>\
+                        <td>' + (feature.properties['provinsi'] !== null ? autolinker.link(String(feature.properties['provinsi']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Kota/Kabupaten</th>\
+                        <td>' + (feature.properties['kabkot'] !== null ? autolinker.link(String(feature.properties['kabkot']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_JakartaLN_3_0() {
+            return {
+                pane: 'pane_JakartaLN_3',
+                opacity: 1,
+                color: 'rgba(0,0,0,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 1.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+        }
+        map.createPane('pane_JakartaLN_3');
+        map.getPane('pane_JakartaLN_3').style.zIndex = 403;
+        map.getPane('pane_JakartaLN_3').style['mix-blend-mode'] = 'normal';
+        var layer_JakartaLN_3 = new L.geoJson(json_JakartaLN_3, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_JakartaLN_3',
+            layerName: 'layer_JakartaLN_3',
+            pane: 'pane_JakartaLN_3',
+            onEachFeature: pop_JakartaLN_3,
+            style: style_JakartaLN_3_0,
+        });
+        bounds_group.addLayer(layer_JakartaLN_3);
+        map.addLayer(layer_JakartaLN_3);
+        function pop_PetaSebaranLokasiPerpustakaanDKIJakarta_4(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">Nama perpustakaan</th>\
+                        <td>' + (feature.properties['nama_perpustakaan'] !== null ? autolinker.link(String(feature.properties['nama_perpustakaan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Alamat</th>\
+                        <td>' + (feature.properties['alamat'] !== null ? autolinker.link(String(feature.properties['alamat']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Wilayah</th>\
+                        <td>' + (feature.properties['wilayah'] !== null ? autolinker.link(String(feature.properties['wilayah']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Kecamatan</th>\
+                        <td>' + (feature.properties['kecamatan'] !== null ? autolinker.link(String(feature.properties['kecamatan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Kelurahan</th>\
+                        <td>' + (feature.properties['kelurahan'] !== null ? autolinker.link(String(feature.properties['kelurahan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Bujur</th>\
+                        <td>' + (feature.properties['x'] !== null ? autolinker.link(String(feature.properties['x']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Lintang</th>\
+                        <td>' + (feature.properties['y'] !== null ? autolinker.link(String(feature.properties['y']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Sarana Prasarana</th>\
+                        <td>' + (feature.properties['sarana_prasarana'] !== null ? autolinker.link(String(feature.properties['sarana_prasarana']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Jumlah Pengunjung</th>\
+                        <td>' + (feature.properties['jumlah_pengunjung'] !== null ? autolinker.link(String(feature.properties['jumlah_pengunjung']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_PetaSebaranLokasiPerpustakaanDKIJakarta_4_0() {
+            return {
+                pane: 'pane_PetaSebaranLokasiPerpustakaanDKIJakarta_4',
+        rotationAngle: 0.0,
+        rotationOrigin: 'center center',
+        icon: L.icon({
+            iconUrl: 'markers/PetaSebaranLokasiPerpustakaanDKIJakarta_4.svg',
+            iconSize: [24.32, 24.32]
+        }),
+                interactive: true,
+            }
+        }
+        map.createPane('pane_PetaSebaranLokasiPerpustakaanDKIJakarta_4');
+        map.getPane('pane_PetaSebaranLokasiPerpustakaanDKIJakarta_4').style.zIndex = 404;
+        map.getPane('pane_PetaSebaranLokasiPerpustakaanDKIJakarta_4').style['mix-blend-mode'] = 'normal';
+        var layer_PetaSebaranLokasiPerpustakaanDKIJakarta_4 = new L.geoJson(json_PetaSebaranLokasiPerpustakaanDKIJakarta_4, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_PetaSebaranLokasiPerpustakaanDKIJakarta_4',
+            layerName: 'layer_PetaSebaranLokasiPerpustakaanDKIJakarta_4',
+            pane: 'pane_PetaSebaranLokasiPerpustakaanDKIJakarta_4',
+            onEachFeature: pop_PetaSebaranLokasiPerpustakaanDKIJakarta_4,
+            pointToLayer: function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.marker(latlng, style_PetaSebaranLokasiPerpustakaanDKIJakarta_4_0(feature));
+            },
+        });
+        bounds_group.addLayer(layer_PetaSebaranLokasiPerpustakaanDKIJakarta_4);
+        map.addLayer(layer_PetaSebaranLokasiPerpustakaanDKIJakarta_4);
+
+        /* =============================
+           SEARCH PERPUSTAKAAN
+           ============================= */
+        var searchControl = L.control({position: 'topleft'});
+
+        searchControl.onAdd = function(map) {
+            var container = L.DomUtil.create('div', 'search-control');
+
+            container.innerHTML =
+                '<input type="text" id="searchLibrary" placeholder="Cari nama perpustakaan..." autocomplete="off">' +
+                '<button type="button" id="searchButton" title="Cari">🔍</button>';
+
+            L.DomEvent.disableClickPropagation(container);
+            L.DomEvent.disableScrollPropagation(container);
+
+            return container;
+        };
+
+        searchControl.addTo(map);
+        // Tempatkan kolom pencarian pada urutan teratas kontrol peta.
+        var searchContainer = searchControl.getContainer();
+        searchContainer.parentNode.insertBefore(searchContainer, searchContainer.parentNode.firstChild);
+
+        function searchLibrary() {
+            var input = document.getElementById('searchLibrary');
+            if (!input) return;
+
+            var keyword = input.value.toLowerCase().trim();
+            if (!keyword) {
+                alert('Masukkan nama perpustakaan terlebih dahulu.');
+                return;
+            }
+
+            var found = false;
+
+            layer_PetaSebaranLokasiPerpustakaanDKIJakarta_4.eachLayer(function(layer) {
+                if (found || !layer.feature || !layer.feature.properties) return;
+
+                var nama = layer.feature.properties['nama_perpustakaan'];
+
+                if (nama && String(nama).toLowerCase().includes(keyword)) {
+                    if (!map.hasLayer(layer_PetaSebaranLokasiPerpustakaanDKIJakarta_4)) map.addLayer(layer_PetaSebaranLokasiPerpustakaanDKIJakarta_4);
+                    map.setView(layer.getLatLng(), 17);
+                    layer.openPopup();
+                    found = true;
+                }
+            });
+
+            if (!found) {
+                alert('Perpustakaan tidak ditemukan.');
+            }
+        }
+
+        document.getElementById('searchButton').addEventListener('click', searchLibrary);
+        document.getElementById('searchLibrary').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                searchLibrary();
+            }
+        });
+        var routeLegend = '<div class="legend-grid">' + ['10','101','112','123','24','35','46','57','68','79','810','911'].map(function(v,i){
+          return '<span class="legend-swatch"><img src="legend/SDEJALUR_TRANSJAKARTA_2_'+v+'.png" alt="">'+[1,10,11,12,2,3,4,5,6,7,8,9][i]+'</span>';
+        }).join('')+'</div>';
+        var floodLegend = '<div class="legend-grid flood">' + [['SANGATRENDAH0','Sangat rendah'],['RENDAH1','Rendah'],['SEDANG2','Sedang'],['TINGGI3','Tinggi']].map(function(v){
+          return '<span class="legend-swatch"><img src="legend/PetaRawanBanjir_1_'+v[0]+'.png" alt="">'+v[1]+'</span>';
+        }).join('')+'</div>';
+        var overlaysTree = [
+          {label:'<img src="legend/PetaSebaranLokasiPerpustakaanDKIJakarta_4.png"> Lokasi Perpustakaan',layer:layer_PetaSebaranLokasiPerpustakaanDKIJakarta_4},
+          {label:'<img src="legend/JakartaLN_3.png"> Batas Administrasi DKI Jakarta',layer:layer_JakartaLN_3},
+          {label:'Koridor TransJakarta'+routeLegend,layer:layer_SDEJALUR_TRANSJAKARTA_2},
+          {label:'Tingkat Kerawanan Banjir'+floodLegend,layer:layer_PetaRawanBanjir_1},
+          {label:'Peta Dasar – Google Road',layer:layer_GoogleRoad_0}
+        ];
+        var lay = L.control.layers.tree(null, overlaysTree, {
+            collapsed: false,
+            position: 'topright'
+        });
+        lay.addTo(map);
+        // The layer list stays expanded when opened, but is hidden on initial load.
+        var legendToggle = document.getElementById('legendToggle');
+        var legendPanel = lay.getContainer();
+        legendPanel.id = 'mapLegend';
+        legendToggle.setAttribute('aria-controls', 'mapLegend');
+        legendToggle.addEventListener('click', function() {
+            var hidden = document.body.classList.toggle('legend-hidden');
+            legendToggle.setAttribute('aria-expanded', String(!hidden));
+            legendToggle.title = hidden ? 'Tampilkan legenda dan daftar layer' : 'Sembunyikan legenda dan daftar layer';
+            if (!hidden) lay.expand();
+        });
+        map.attributionControl.addAttribution('Sumber data: Jakarta Satu – Pemprov DKI Jakarta');
+
+        setBounds();
+		
+        /* =============================
+           KOORDINAT KURSOR
+           ============================= */
+        var coordinateControl = L.control({position: 'bottomleft'});
+
+        coordinateControl.onAdd = function(map) {
+            var div = L.DomUtil.create('div', 'coordinate-control');
+            div.innerHTML = 'Lat: - | Lon: -';
+            return div;
+        };
+
+        coordinateControl.addTo(map);
+
+        map.on('mousemove', function(e) {
+            var coordinateElement = document.querySelector('.coordinate-control');
+            if (coordinateElement) {
+                coordinateElement.innerHTML =
+                    'Lat: ' + e.latlng.lat.toFixed(5) +
+                    ' | Lon: ' + e.latlng.lng.toFixed(5);
+            }
+        });
+
+        var scale = L.control.scale({
+            metric: true,
+            imperial: false
+        });
+        scale.addTo(map);
+
+        /* =====================================================
+           WIDGET TAMBAHAN 1: LOCATE ME / LOKASI PENGGUNA
+           Meminta izin lokasi browser, lalu menandai posisi pengguna.
+           ===================================================== */
+        var userLocationMarker = null;
+        var userLocationCircle = null;
+
+        var locateControl = L.control({ position: 'bottomleft' });
+        locateControl.onAdd = function(map) {
+            var container = L.DomUtil.create('div', 'extra-map-control locate-control');
+            var button = L.DomUtil.create('button', '', container);
+            button.type = 'button';
+            button.innerHTML = '<i class="fas fa-street-view"></i>';
+            button.title = 'Tampilkan lokasi saya';
+            button.setAttribute('aria-label', 'Tampilkan lokasi saya');
+            L.DomEvent.disableClickPropagation(container);
+            L.DomEvent.on(button, 'click', function() {
+                if (!navigator.geolocation) {
+                    alert('Browser ini tidak mendukung layanan lokasi.');
+                    return;
+                }
+                button.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+                button.disabled = true;
+                function onLocationFound(e) {
+                    map.off('locationerror', onLocationError);
+                    button.disabled = false;
+                    if (userLocationMarker) map.removeLayer(userLocationMarker);
+                    if (userLocationCircle) map.removeLayer(userLocationCircle);
+                    userLocationMarker = L.marker(e.latlng).addTo(map)
+                        .bindPopup('<b>Lokasi kamu</b><br>Posisi berdasarkan GPS/perangkat.');
+                    userLocationCircle = L.circle(e.latlng, {
+                        radius: e.accuracy,
+                        color: '#1677c8',
+                        weight: 1,
+                        fillColor: '#3698e8',
+                        fillOpacity: 0.15
+                    }).addTo(map);
+                    userLocationMarker.openPopup();
+                    button.innerHTML = '<i class="fas fa-street-view"></i>';
+                }
+                function onLocationError(e) {
+                    map.off('locationfound', onLocationFound);
+                    button.disabled = false;
+                    button.innerHTML = '<i class="fas fa-street-view"></i>';
+                    alert('Lokasi tidak dapat ditemukan. Pastikan izin lokasi browser aktif dan halaman dibuka melalui HTTPS.');
+                }
+                map.once('locationfound', onLocationFound);
+                map.once('locationerror', onLocationError);
+                map.locate({ setView: true, maxZoom: 16, enableHighAccuracy: true, timeout: 15000 });
+            });
+            return container;
+        };
+        locateControl.addTo(map);
+
+        /* =====================================================
+           WIDGET TAMBAHAN 2: FULLSCREEN
+           Memperbesar halaman peta ke layar penuh.
+           ===================================================== */
+        var fullscreenControl = L.control({ position: 'topright' });
+        fullscreenControl.onAdd = function(map) {
+            var container = L.DomUtil.create('div', 'extra-map-control fullscreen-control');
+            var button = L.DomUtil.create('button', '', container);
+            button.type = 'button';
+            button.innerHTML = '<i class="fas fa-expand"></i>';
+            button.title = 'Tampilkan layar penuh';
+            button.setAttribute('aria-label', 'Tampilkan layar penuh');
+            L.DomEvent.disableClickPropagation(container);
+            L.DomEvent.on(button, 'click', function() {
+                var page = document.documentElement;
+                if (!document.fullscreenElement) {
+                    if (page.requestFullscreen) {
+                        page.requestFullscreen().catch(function() {
+                            alert('Mode layar penuh tidak dapat diaktifkan pada browser ini.');
+                        });
+                    }
+                } else if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                }
+            });
+            document.addEventListener('fullscreenchange', function() {
+                var active = !!document.fullscreenElement;
+                button.innerHTML = active ? '<i class="fas fa-compress"></i>' : '<i class="fas fa-expand"></i>';
+                button.title = active ? 'Keluar dari layar penuh' : 'Tampilkan layar penuh';
+                setTimeout(function() { map.invalidateSize(); }, 150);
+            });
+            return container;
+        };
+        fullscreenControl.addTo(map);
+
+        /* =====================================================
+           WIDGET TAMBAHAN 3: MINI MAP
+           Peta kecil memperlihatkan cakupan wilayah tampilan utama.
+           Klik mini map untuk memindahkan pusat peta utama.
+           ===================================================== */
+        var miniMapControl = L.control({ position: 'bottomright' });
+        miniMapControl.onAdd = function(map) {
+            var container = L.DomUtil.create('div', 'mini-map-control');
+            container.innerHTML =
+                '<div class="mini-map-title">PETA INDEKS</div>' +
+                '<div id="miniMapCanvas"></div>' +
+                '<div class="mini-map-hint">Klik peta kecil untuk berpindah lokasi</div>';
+            L.DomEvent.disableClickPropagation(container);
+            L.DomEvent.disableScrollPropagation(container);
+            return container;
+        };
+        miniMapControl.addTo(map);
+
+        var miniMap = L.map('miniMapCanvas', {
+            zoomControl: false,
+            attributionControl: true,
+            scrollWheelZoom: false,
+            doubleClickZoom: false,
+            boxZoom: false,
+            keyboard: false,
+            dragging: false,
+            touchZoom: false
+        }).setView(map.getCenter(), 9);
+
+        L.tileLayer('https://mt1.google.com/vt/lyrs=m&hl=id&x={x}&y={y}&z={z}', {
+            minZoom: 1,
+            maxZoom: 20, attribution: 'Map data © Google'
+        }).addTo(miniMap);
+
+        var miniMapViewport = L.rectangle(map.getBounds(), {
+            color: '#e53935',
+            weight: 2,
+            fillColor: '#e53935',
+            fillOpacity: 0.12,
+            interactive: false
+        }).addTo(miniMap);
+
+        function updateMiniMap() {
+            var center = map.getCenter();
+            miniMap.setView(center, Math.max(1, Math.min(13, map.getZoom()-4)), { animate: false });
+            miniMapViewport.setBounds(map.getBounds());
+        }
+        map.on('moveend zoomend', updateMiniMap);
+        miniMap.on('click', function(e) {
+            map.setView(e.latlng, map.getZoom());
+        });
+        setTimeout(function() {
+            miniMap.invalidateSize();
+            updateMiniMap();
+        }, 250);
+
+        </script>        
+        <script src="js/uas-analysis.js"></script>
+    </body>
+</html>
